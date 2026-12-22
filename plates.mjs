@@ -11,12 +11,12 @@
 // copunctal point of the missing cone type in CIE 1931 xy chromaticity space.
 // Each plate therefore renders its hidden digit in a figure colour and its
 // surround in a ground colour chosen ON the confusion line of the type the
-// plate probes, at MATCHED luminance (with the same per-dot luminance jitter
-// applied to both roles, so brightness carries no cue). Typical colour vision
-// sees the chromatic difference and reads the digit; the probed deficiency
-// type tends not to. This is an EDUCATIONAL APPROXIMATION rendered on an
-// uncalibrated consumer screen — it is not a certified Ishihara/HRR set, and
-// nothing derived from it is a diagnosis.
+// plate probes, at a luminance matched FOR THAT VIEWER (with the same per-dot
+// luminance jitter applied to both roles, so to them brightness carries no cue
+// either). Typical colour vision sees the difference and reads the digit; the
+// probed deficiency type tends not to. This is an EDUCATIONAL APPROXIMATION
+// rendered on an uncalibrated consumer screen — it is not a certified
+// Ishihara/HRR set, and nothing derived from it is a diagnosis.
 //
 // ANTI-LEAK DESIGN (geometry is digit-blind): the digit must be encoded ONLY
 // chromatically, so the dot GEOMETRY (positions and radii) is generated first
@@ -124,7 +124,7 @@ export function srgbHexToXyy(hex) {
 // Palettes. For a confusion type the figure/ground chromaticities are the base
 // point stepped +/- d along the unit direction toward that type's copunctal
 // point, which puts BOTH endpoints exactly on one confusion line. Both roles
-// share the same luminance-jitter levels, so luminance carries no signal. The
+// share the same jitter levels, in the luminance the probed viewer sees. The
 // control plate inverts the trick: near-identical chromaticity but a large
 // luminance gap, so everyone (including a dichromat) can read it.
 // ---------------------------------------------------------------------------
@@ -136,6 +136,18 @@ const CONFUSION_BASES = Object.freeze({
 });
 
 const CONFUSION_Y_LEVELS = Object.freeze([0.3, 0.34, 0.38, 0.42]);
+
+// Luminance the probed viewer gets from a chromaticity, per unit of standard
+// luminance (Smith & Pokorny cone fundamentals, scaled so that L + M = Y). A
+// protan viewer has only M cones left to see brightness with, a deutan viewer
+// only L; a tritan viewer has both. Equal STANDARD luminance is not enough: it
+// left the digit 19% darker than its ground to a protan viewer and 11% brighter
+// to a deutan one, so the dots spelled it out in brightness.
+const PROBED_LUMINANCE = Object.freeze({
+  protan: ({ x, y }) => (-0.15514 * x + 0.45684 * y + 0.03286 * (1 - x - y)) / y,
+  deutan: ({ x, y }) => (0.15514 * x + 0.54312 * y - 0.03286 * (1 - x - y)) / y,
+  tritan: () => 1,
+});
 const CONTROL_CHROMA = Object.freeze({ x: 0.345, y: 0.352 });
 const CONTROL_FIGURE_Y_LEVELS = Object.freeze([0.055, 0.07, 0.085, 0.1]);
 const CONTROL_GROUND_Y_LEVELS = Object.freeze([0.38, 0.44, 0.5, 0.56]);
@@ -148,7 +160,7 @@ function requireKind(kind) {
 
 /**
  * The figure/ground colour ramps (sRGB hex) for a plate kind. Ramp index i of
- * both roles shares the same luminance level.
+ * both roles has the same luminance to the viewer the plate probes.
  */
 export function platePalette(kind) {
   requireKind(kind);
@@ -167,9 +179,12 @@ export function platePalette(kind) {
   const uy = dy / norm;
   const figureChroma = { x: base.x + base.d * ux, y: base.y + base.d * uy };
   const groundChroma = { x: base.x - base.d * ux, y: base.y - base.d * uy };
+  // Half the correction goes to each role, which keeps both inside the gamut.
+  const seen = PROBED_LUMINANCE[kind];
+  const lift = Math.sqrt(seen(groundChroma) / seen(figureChroma));
   return {
-    figure: CONFUSION_Y_LEVELS.map((Y) => xyYToSrgbHex({ ...figureChroma, Y })),
-    ground: CONFUSION_Y_LEVELS.map((Y) => xyYToSrgbHex({ ...groundChroma, Y })),
+    figure: CONFUSION_Y_LEVELS.map((Y) => xyYToSrgbHex({ ...figureChroma, Y: Y * lift })),
+    ground: CONFUSION_Y_LEVELS.map((Y) => xyYToSrgbHex({ ...groundChroma, Y: Y / lift })),
   };
 }
 

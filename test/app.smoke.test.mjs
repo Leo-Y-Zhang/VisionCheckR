@@ -184,7 +184,7 @@ globalThis.document = {
 const localStore = new Map();
 globalThis.window = {
   scrollTo() {},
-  innerWidth: 800,
+  innerWidth: 1280,
   print() {},
   localStorage: {
     getItem: (k) => (localStore.has(k) ? localStore.get(k) : null),
@@ -921,4 +921,109 @@ test('keyboard: deleting a saved run does not leave focus on "Delete all saved r
   assert.equal(document.activeElement, findAllByClass('panel')[0].querySelector('h2'),
     'with the pressed control gone, focus moves to the heading');
   clickClass('delete-all');
+});
+
+// --- saving: say what really happened ------------------------------------------
+
+test('save: when the browser will not store the run, the page does not say it is saved', () => {
+  // Regression. A failed write was swallowed and the badge still said "saved",
+  // with storage blocked (private browsing, site data off) or full.
+  resetToIntro();
+  const store = globalThis.window.localStorage;
+  const setItem = store.setItem;
+  store.setItem = () => { throw new Error('QuotaExceededError'); };
+  try {
+    completeRun({ correctColor: true, smallestLine: true });
+    clickClass('save-session');
+    assert.equal(findByClass('save-confirm'), null, 'no "saved" badge when nothing was stored');
+    assert.match(findByClass('save-failed').textContent, /not saved/i);
+  } finally {
+    store.setItem = setItem;
+  }
+  clickClass('save-session'); // storage works again
+  assert.ok(findByClass('save-confirm'), 'a write that succeeds is confirmed');
+  assert.equal(findByClass('save-failed'), null);
+  store.removeItem(STORAGE_KEY);
+});
+
+test('saved results: a damaged record is skipped, not a blank page', () => {
+  const store = globalThis.window.localStorage;
+  const good = { schemaVersion: '1.0', label: 'Run 1', savedAt: null, modules: { acuity: { band: 'typical' } }, calibration: {} };
+  store.setItem(STORAGE_KEY, JSON.stringify([good, { ...good, label: 'Run 2', modules: { acuity: null } }]));
+  resetToIntro();
+  clickClass('view-saved');
+  assert.equal(findAllByClass('saved-item').length, 1, 'the good run is still listed');
+  assert.match(appRoot.textContent, /Run 1/);
+  store.removeItem(STORAGE_KEY);
+});
+
+test('saved results: two runs in the list never share a label', () => {
+  // Regression. The label was the list length plus one, so saving after deleting
+  // an earlier run gave a second "Run 2", and "Run 2 vs most recent" compared
+  // two runs of the same name.
+  const store = globalThis.window.localStorage;
+  store.removeItem(STORAGE_KEY);
+  resetToIntro();
+  completeRun({ correctColor: true, smallestLine: true });
+  clickClass('save-session');
+  clickClass('save-session'); // Run 1, Run 2
+  clickClass('view-saved');
+  findByAriaLabel('Delete Run 1').dispatch('click');
+  clickClass('saved-back');
+  clickClass('save-session');
+  const labels = JSON.parse(store.getItem(STORAGE_KEY)).map((run) => run.label);
+  assert.deepEqual(labels, ['Run 2', 'Run 3']);
+  store.removeItem(STORAGE_KEY);
+});
+
+// --- contrast: the answers must not follow a rule -------------------------------
+
+test('contrast: the gap order cannot be carried on once the ring is too faint to see', () => {
+  // Regression. The gap turned a quarter turn anticlockwise every time (right,
+  // up, left, down, right, ...). Anyone who noticed that on the first rings, which
+  // are easy, could answer the invisible ones too and be told "typical".
+  resetToIntro();
+  clickClass('primary'); // intro -> calibrate
+  clickClass('primary'); // calibrate -> colour
+  for (let i = 0; i < PLATES.length; i++) clickClass('primary'); // -> acuity
+  clickClass('primary'); // -> astigmatism
+  clickClass('primary'); // -> contrast
+  const turns = ['right', 'down', 'left', 'up'];
+  const gaps = globalThis.window.VisionCheckR.state.contrastTrials.map((t) => turns.indexOf(t.gap));
+  assert.equal(new Set(gaps).size, 4, 'all four directions are used');
+  for (let seen = 3; seen < gaps.length - 1; seen++) {
+    const turn = (gaps[1] - gaps[0] + 4) % 4;
+    const rules = [(i) => (gaps[0] + turn * i) % 4]; // the same turn every time
+    for (let p = 1; p < seen; p++) rules.push((i) => gaps[i % p]); // repeats every p rings
+    for (const rule of rules) {
+      const fits = gaps.slice(0, seen).every((g, i) => rule(i) === g);
+      assert.ok(!fits, `after ${seen} rings a simple rule still fits: ${gaps.map((g) => turns[g]).join(', ')}`);
+    }
+  }
+});
+
+// --- acuity on a phone ------------------------------------------------------------
+
+test('acuity: on a phone every line fits the page, with fewer letters, not smaller ones', () => {
+  // Regression. Five letters of the top lines are 684 px wide. On a 390 px phone
+  // they ran off the panel, took the page width to 797 px and left the badge out
+  // of sight. Shrinking them instead would misstate the acuity on the badge.
+  const SPACING_EM = 0.72; // Courier New advance plus the 0.12 em letter-spacing
+  const wide = globalThis.window.innerWidth;
+  const atDesk = openAcuityAt(3).map(({ fontPx }) => fontPx);
+  try {
+    for (const width of [390, 320]) {
+      globalThis.window.innerWidth = width;
+      const rows = openAcuityAt(3);
+      assert.deepEqual(rows.map(({ fontPx }) => fontPx), atDesk, 'letters keep their size');
+      for (const { row, snellen, fontPx } of rows) {
+        const n = lettersIn(row).textContent.length;
+        assert.ok(n >= 1, `line ${snellen} shows a letter`);
+        assert.ok(n * SPACING_EM * fontPx <= width - 170,
+          `line ${snellen}: ${n} letters are ${Math.round(n * SPACING_EM * fontPx)}px wide on a ${width}px page`);
+      }
+    }
+  } finally {
+    globalThis.window.innerWidth = wide;
+  }
 });

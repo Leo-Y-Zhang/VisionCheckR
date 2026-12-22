@@ -28,9 +28,10 @@ Four self-test modules, then a combined summary:
 
 1. **Colour vision** — Ishihara-style pseudoisochromatic plates generated
    deterministically in code (no image assets) and rendered on a `<canvas>`:
-   figure and ground colours sit on the protan/deutan/tritan confusion lines at
-   matched luminance. You read the number hidden in the dots (or report seeing
-   nothing), and the summary offers an educational tendency read-out.
+   figure and ground colours sit on the protan/deutan/tritan confusion lines,
+   equally bright to the viewer each plate probes. You read the number hidden in
+   the dots (or report seeing nothing), and the summary offers an educational
+   tendency read-out.
 2. **Visual acuity (distance)** — a Snellen-style chart. You first calibrate the
    screen with a real bank card (85.6 mm) so letters are sized correctly, note
    your viewing distance, then select the smallest line you can read.
@@ -89,9 +90,11 @@ plates — the last colour capability that was waiting on stimuli:
   generates the pseudoisochromatic plates entirely in code: no image assets, no
   `Math.random`, no wall clock. Figure and ground chromaticities are computed on
   the CIE protan/deutan/tritan confusion lines through the standard copunctal
-  points at matched luminance (tests audit the emitted hex back to CIE xy:
-  copunctal-line distance <= 0.0185, figure/ground luminance gap <= 0.0022),
-  while the control plate is readable by luminance alone (gap 0.281).
+  points, at a luminance matched for the viewer each plate probes. Audited from
+  the emitted hex, the copunctal-line distance is <= 0.0119, and each cone type
+  that viewer still has gets the same signal from figure and ground to within
+  0.9% (the tests fail above 0.08 and 2%). The control plate is readable by
+  luminance alone (gap 0.281).
 - **Leak-proof geometry** — dot positions and sizes are generated digit-blind
   (a pure function of the seed and dot budget; the digit only ever selects
   colours), so no size filter, density difference or contour gap can betray
@@ -141,8 +144,8 @@ npm test          # alias for: node --test
 Expected output:
 
 ```
-ℹ tests 191
-ℹ pass 191
+ℹ tests 199
+ℹ pass 199
 ℹ fail 0
 ```
 
@@ -155,7 +158,7 @@ VisionCheckR/
   app.js                  # UI controller: canvas modules wired to the core
   scoring.mjs             # pure, tested scoring core (no DOM, no deps)
   plates.mjs              # pure, deterministic confusion-line plate generator
-  test/                   # 14 suites, 191 tests, Node built-in runner
+  test/                   # 14 suites, 199 tests, Node built-in runner
     scoring.test.mjs      # unit tests for the v1 scoring functions
     ...                   # one focused suite per v2 capability
     app.smoke.test.mjs    # headless end-to-end run of app.js via a DOM stub
@@ -175,7 +178,7 @@ The suite runs on the **Node built-in test runner** — no dependencies, no conf
 npm test          # node --test
 ```
 
-The current suite is **191 tests, all passing**:
+The current suite is **199 tests, all passing**:
 
 - The `test/*.test.mjs` files cover the v1 core (calibration math, acuity scoring
   and bands, optotype geometry, the colour tally with control-plate reliability,
@@ -194,9 +197,10 @@ The current suite is **191 tests, all passing**:
   localStorage stub, and the reliability panel in each verdict class.
 - `test/plates.test.mjs` audits the generated plates from their emitted output:
   determinism, colour science (chromaticities recovered from the emitted sRGB
-  hex must lie on the right confusion line at matched luminance), the
-  digit-blind-geometry anti-leak invariants, structural legibility of every
-  stroke cell of the shipped set, and fail-loud validation.
+  hex must lie on the right confusion line and look equally bright to the
+  viewer the plate probes), the digit-blind-geometry anti-leak invariants,
+  structural legibility of every stroke cell of the shipped set, and fail-loud
+  validation.
 
 CI runs the same `npm test` on every push and pull request
 (`.github/workflows/ci.yml`).

@@ -196,9 +196,13 @@ function acuityNote(band) {
 /** Default reading (near) distance in metres (~40 cm). */
 export const NEAR_DEFAULT_DESIGN_DISTANCE_M = 0.4;
 
-/** APPROXIMATE N-notation from logMAR (educational label only, not clinical). */
+/**
+ * APPROXIMATE N-notation from logMAR (educational label only, not clinical):
+ * the print size whose letters subtend that angle at 40 cm. N8 is 1.0M print,
+ * 5 arcmin at 1 m, so N = 8 x distance in metres x MAR.
+ */
 function nearNApprox(logMAR) {
-  return `N${Math.max(4, Math.round(5 * 10 ** logMAR))}`;
+  return `N${Math.max(4, Math.round(8 * NEAR_DEFAULT_DESIGN_DISTANCE_M * 10 ** logMAR))}`;
 }
 
 function nearAcuityNote(band) {
@@ -344,15 +348,19 @@ export function tallyColorTest(plates, responses) {
     controlFailed,
     flaggedForReview: band !== 'typical',
     band,
-    note: colorNote(band),
+    note: colorNote(band, correct, total),
     perPlate,
   };
 }
 
-function colorNote(band) {
+function colorNote(band, correct, total) {
   switch (band) {
     case 'typical':
-      return 'You identified the plates as expected — no colour-vision concern flagged.';
+      // One miss in eight is still typical here, but classifyColorTendency can
+      // lean on it, so the note must not say that nothing was missed.
+      return correct === total
+        ? 'You identified the plates as expected — no colour-vision concern flagged.'
+        : `You read ${correct} of ${total} plates as expected, which this quick check counts as typical.`;
     case 'possible-deficiency':
       return 'Several plates were read differently than expected, which can indicate a colour-vision difference. Consider a professional colour-vision test.';
     case 'significant-difference':
@@ -1121,6 +1129,11 @@ export function deserializeSession(obj) {
   }
   if (obj.modules === null || typeof obj.modules !== 'object' || Array.isArray(obj.modules)) {
     throw new TypeError('serialized session .modules must be an object');
+  }
+  for (const [name, fields] of Object.entries(obj.modules)) {
+    if (fields === null || typeof fields !== 'object' || Array.isArray(fields)) {
+      throw new TypeError(`serialized session module ${name} must be an object`);
+    }
   }
   const calibration =
     obj.calibration && typeof obj.calibration === 'object' && !Array.isArray(obj.calibration)

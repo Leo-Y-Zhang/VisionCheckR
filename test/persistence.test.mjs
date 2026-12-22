@@ -75,6 +75,18 @@ test('deserializeSession: rejects a wrong or missing schema', () => {
   assert.throws(() => deserializeSession(null), TypeError);
 });
 
+test('deserializeSession: rejects a module that is not an object', () => {
+  // Regression. {"acuity": null} passed, and the saved-results screen then
+  // threw on null.band after the old screen was removed: an empty page.
+  for (const damaged of [null, 'typical', 3, ['typical']]) {
+    assert.throws(
+      () => deserializeSession({ schemaVersion: '1.0', modules: { acuity: damaged } }),
+      TypeError,
+      `acuity: ${JSON.stringify(damaged)}`,
+    );
+  }
+});
+
 test('compareSessions: shows better / worse / same trends', () => {
   const typical = { schemaVersion: '1.0', modules: { acuity: { band: 'typical' } } };
   const reduced = { schemaVersion: '1.0', modules: { acuity: { band: 'notably-reduced' } } };
