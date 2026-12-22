@@ -33,6 +33,15 @@ test('nearAcuityScore: the middle band is reachable on this side too', () => {
   assert.equal(r.band, 'moderately-reduced'); // MAR 2.5 at design distance -> logMAR .398
 });
 
+test('nearAcuityScore: the N number is the print size that line really is at 40 cm', () => {
+  // Regression. N8 print is 1.0M: it subtends 5 arcmin at 1 m, which makes it
+  // the 20/50 line at 40 cm. The label used 5 x MAR, so that line was called N13.
+  const label = (lineIndex) => nearAcuityScore({ lineIndex, actualDistanceM: 0.4 }).nApprox;
+  assert.equal(label(3), 'N8'); // 20/50
+  assert.equal(label(4), 'N6'); // 20/40
+  assert.equal(label(5), 'N5'); // 20/30
+});
+
 test('nearAcuityScore: no line read is inconclusive, not an error', () => {
   const r = nearAcuityScore({ lineIndex: -1, actualDistanceM: 0.4 });
   assert.equal(r.readable, false);

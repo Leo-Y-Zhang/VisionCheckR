@@ -5,7 +5,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { DISCLAIMER, classifyColorTendency, summarize } from '../scoring.mjs';
+import { DISCLAIMER, classifyColorTendency, summarize, tallyColorTest } from '../scoring.mjs';
+import { buildConfusionPlateSet } from '../plates.mjs';
 
 test('classifyColorTendency: all correct -> no tendency', () => {
   const plates = [
@@ -94,4 +95,19 @@ test('summarize: an inconclusive tendency adds its line but raises no flag', () 
   const s = summarize({ colorTendency: r });
   assert.deepEqual(s.flags, []);
   assert.ok(s.lines.some((l) => /colour-vision tendency/i.test(l.module)));
+});
+
+test('tallyColorTest: one missed plate of eight is typical, but the note counts the miss', () => {
+  // Regression. The note said "You identified the plates as expected - no
+  // colour-vision concern flagged" straight above a flagged "leaned toward a
+  // protan-type colour-vision difference" for the same answers.
+  const plates = buildConfusionPlateSet();
+  const responses = plates.map((p) => (p.answer === '74' ? '71' : p.answer));
+  assert.equal(classifyColorTendency(plates, responses).tendency, 'protan-leaning');
+  const oneMiss = tallyColorTest(plates, responses);
+  assert.equal(oneMiss.band, 'typical');
+  assert.match(oneMiss.note, /7 of 8 plates/);
+  assert.doesNotMatch(oneMiss.note, /no colour-vision concern/);
+  const allRead = tallyColorTest(plates, plates.map((p) => p.answer));
+  assert.match(allRead.note, /no colour-vision concern flagged/);
 });
