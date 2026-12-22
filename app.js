@@ -81,7 +81,7 @@ function coreSession() {
 
 function goto(step) {
   state.step = step;
-  state.justSaved = false;
+  state.justSaved = null; // null: no save tried on this screen yet
   render();
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
@@ -113,19 +113,26 @@ function readSavedSessions() {
   return sessions;
 }
 
+// Returns whether the browser really stored them: setItem throws when storage
+// is blocked or full, and the page must not say "saved" then.
 function writeSavedSessions(sessions) {
-  try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(sessions)); } catch { /* storage unavailable */ }
+  try {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(sessions));
+    return true;
+  } catch { return false; }
 }
 
 function saveCurrentSession() {
   const sessions = readSavedSessions();
+  // One past the highest number in use: the list length repeats a label once
+  // an earlier run has been deleted.
+  const last = Math.max(0, ...sessions.map((s) => Number(/^Run (\d+)$/.exec(s.label)?.[1] ?? 0)));
   const payload = serializeSession(coreSession(), {
-    label: `Run ${sessions.length + 1}`,
+    label: `Run ${last + 1}`,
     savedAt: new Date().toISOString(),
   });
   sessions.push(payload);
-  writeSavedSessions(sessions);
-  state.justSaved = true;
+  state.justSaved = writeSavedSessions(sessions);
   render();
 }
 
@@ -213,7 +220,8 @@ function screenCalibrate() {
     el('p', { text:
       'Hold a standard bank/credit card (85.6 mm wide) flat against the screen and ' +
       'drag the slider until the blue box is exactly the same width as the card. ' +
-      'This lets the acuity test size letters correctly.' }),
+      'This lets the acuity test size letters correctly. On a phone, turn it ' +
+      'sideways first: a card is wider than the upright screen.' }),
     el('div', { class: 'field' }, [card]),
     el('div', { class: 'field' }, [
       el('label', { text: 'Card width' }), slider, el('div', {}, [readout]),
@@ -392,6 +400,11 @@ function screenAcuity() {
   // its badge still fit the 860 px panel.
   const MIN_LETTER_PX = 6;
   const MAX_FONT_PX = 190;
+  // On a narrower page the big lines show fewer letters, as on a printed chart:
+  // five of them ran off a phone, and shrinking them would misstate the badge.
+  // 170 px is the rest of the row: page, panel and row padding, gap and badge.
+  const LETTER_EM = 0.72;
+  const roomPx = Math.min(860, window.innerWidth || 860) - 170;
   const capPerPx = optotypeCapHeightPerPx();
   const heightPx = SNELLEN_LINES.map((line) =>
     snellenLetterHeightPx({ marArcmin: line.marArcmin, distanceM, pixelsPerMm: ppm }));
@@ -408,7 +421,8 @@ function screenAcuity() {
     const selected = state.acuityLineIndex === i;
     const fontPx = hpx / capPerPx;
     const clamped = Math.max(MIN_LETTER_PX / capPerPx, Math.min(fontPx, MAX_FONT_PX)); // keep on-screen
-    const letters = el('span', { class: 'letters' }, sloanLetters(i + 1, 5));
+    const count = Math.max(1, Math.min(5, Math.floor(roomPx / (clamped * LETTER_EM))));
+    const letters = el('span', { class: 'letters' }, sloanLetters(i + 1, count));
     letters.style.fontFamily = OPTOTYPE_FONT_FAMILY;
     letters.style.fontWeight = OPTOTYPE_FONT_WEIGHT;
     letters.style.fontSize = clamped + 'px';
@@ -584,7 +598,10 @@ const CONTRAST_BG = 225;
 // The band thresholds are therefore unchanged; only the stimulus now matches
 // them.
 const CONTRAST_OFFSETS = [95, 50, 29, 16, 10, 6, 3, 2];
-const GAP_DIRS = ['up', 'right', 'down', 'left'];
+// The same order every run, but following no rule. It used to turn a quarter
+// turn each time, so anyone who noticed that on the first, easy rings could
+// answer the invisible ones too and score "typical".
+const GAP_ORDER = ['right', 'down', 'up', 'left', 'down', 'left', 'right', 'up'];
 
 function michelson(offset) {
   // Michelson on LUMINANCE: (Lmax - Lmin) / (Lmax + Lmin), decoding both code
@@ -599,7 +616,7 @@ function buildContrastTrials() {
   return CONTRAST_OFFSETS.map((offset, i) => ({
     offset,
     contrast: michelson(offset),
-    gap: GAP_DIRS[(i * 3 + 1) % 4], // deterministic-ish varied direction
+    gap: GAP_ORDER[i],
   }));
 }
 
@@ -813,6 +830,8 @@ function screenSummary() {
       el('div', { class: 'row' }, [
         el('button', { class: 'save-session', onClick: saveCurrentSession }, 'Save this result'),
         state.justSaved ? el('span', { class: 'badge good save-confirm', text: 'saved' }) : null,
+        state.justSaved === false ? el('span', { class: 'badge flag save-failed',
+          text: 'not saved: this browser is blocking storage or it is full' }) : null,
         savedCount ? el('button', { class: 'ghost view-saved', onClick: openSaved },
           `View saved results (${savedCount})`) : null,
       ]),
@@ -924,7 +943,7 @@ function restart() {
   state.contrastTrials = null;
   state.contrastIdx = 0;
   state.contrastAnswers = [];
-  state.justSaved = false;
+  state.justSaved = null;
   state.compareIndex = null;
   render();
 }
