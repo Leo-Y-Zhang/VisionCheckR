@@ -6,16 +6,16 @@
 Proprietary - All Rights Reserved - source-available for evaluation only, see [LICENSE](LICENSE).
 
 VisionCheckR runs
-four quick screening modules (colour, acuity, astigmatism, contrast) as a single
+four quick checks (colour, acuity, astigmatism, contrast) as a single
 static page and turns them into plain-language feedback. The non-obvious part is
-where it draws the line: all clinical judgement (calibration math, acuity bands,
+where it draws the line: all the scoring (calibration math, acuity bands,
 colour tally, contrast staircase, astigmatism read-out, combined summary) lives in
 one pure, deterministic ES module with no DOM and no dependencies, so the scoring
 core is fully unit-tested without a browser or a test framework. Nothing you type
 ever leaves the tab.
 
 > **Not a medical device. Not a diagnosis.**
-> VisionCheckR is an educational screening tool only. It cannot diagnose any
+> VisionCheckR is for learning only. It cannot diagnose any
 > condition and is **not a substitute for a professional eye exam**. Results are
 > affected by your screen, lighting, calibration and viewing distance. For any
 > concern about your vision, see a qualified **optometrist or ophthalmologist**.
@@ -48,14 +48,16 @@ uploads, no analytics, and no network calls**.
 v2 deepens the tested scoring core. Every addition is pure, deterministic,
 fail-loud, and stays **educational, never diagnostic**:
 
-- **Per-eye asymmetry** — `compareEyes` flags a notable difference between your
+- **Per-eye asymmetry** (core only, not on the page) — `compareEyes` flags a notable difference between your
   two eyes (worth mentioning to a professional, never a diagnosis).
 - **Colour-vision tendency** — `classifyColorTendency` infers an educational
   protan/deutan/tritan *leaning* from type-tagged plates (a tendency, never a
   definitive type).
-- **Near (reading) vision** — `nearAcuityScore` screens reading acuity at ~40 cm.
-- **Robust adaptive staircase** — `staircaseThreshold` estimates a threshold from
-  the reversals of a transformed staircase, lapse-tolerant and deterministic.
+- **Near (reading) vision** (core only, not on the page) — `nearAcuityScore` scores
+  reading acuity at ~40 cm.
+- **Robust adaptive staircase** (core only, not on the page) — `staircaseThreshold`
+  estimates a threshold from the reversals of a transformed staircase,
+  lapse-tolerant and deterministic.
 - **Reliability assessment** — `assessReliability` judges whether a run is
   trustworthy and marks an unreliable run inconclusive rather than dressing it up.
 - **Deterministic session report** — `buildReport` + `reportToJson` /
@@ -144,8 +146,8 @@ npm test          # alias for: node --test
 Expected output:
 
 ```
-ℹ tests 199
-ℹ pass 199
+ℹ tests 202
+ℹ pass 202
 ℹ fail 0
 ```
 
@@ -158,7 +160,7 @@ VisionCheckR/
   app.js                  # UI controller: canvas modules wired to the core
   scoring.mjs             # pure, tested scoring core (no DOM, no deps)
   plates.mjs              # pure, deterministic confusion-line plate generator
-  test/                   # 14 suites, 199 tests, Node built-in runner
+  test/                   # 15 suites, 202 tests, Node built-in runner
     scoring.test.mjs      # unit tests for the v1 scoring functions
     ...                   # one focused suite per v2 capability
     app.smoke.test.mjs    # headless end-to-end run of app.js via a DOM stub
@@ -178,7 +180,7 @@ The suite runs on the **Node built-in test runner** — no dependencies, no conf
 npm test          # node --test
 ```
 
-The current suite is **199 tests, all passing**:
+The current suite is **202 tests, all passing**:
 
 - The `test/*.test.mjs` files cover the v1 core (calibration math, acuity scoring
   and bands, optotype geometry, the colour tally with control-plate reliability,
@@ -207,7 +209,8 @@ CI runs the same `npm test` on every push and pull request
 
 ## Safety and privacy
 
-- **Educational screening only — never a diagnosis.** Disclaimers appear on the
+- **For learning only — never a diagnosis.** When nothing is flagged the page says what
+  you read or saw, not that your eyesight is typical. Disclaimers appear on the
   page header, on the summary, and in this README by design.
 - **See a professional.** The summary always recommends a professional eye exam,
   and does so more urgently whenever any module is flagged.

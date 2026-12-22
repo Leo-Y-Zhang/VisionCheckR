@@ -9,6 +9,14 @@ uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- **Wording:** when nothing is flagged, the page says what you read or saw. It used
+  to say that your vision "looks typical", which a browser check with no validation
+  behind it cannot know. The distance test now asks for both eyes open and says that
+  one weak eye can go unnoticed; it used to offer covering an eye, though the result
+  never recorded which.
+
 ### Fixed
 
 - **Colour plates:** figure and ground shared the luminance of a typical viewer,

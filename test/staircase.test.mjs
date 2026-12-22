@@ -24,7 +24,7 @@ test('staircaseThreshold: estimates the mean of the reversal levels', () => {
   assert.equal(r.usableReversals, 5); // reversals: 0.4,0.5,0.4,0.5,0.4
   assert.ok(Math.abs(r.threshold - 0.44) < 1e-9, `threshold ${r.threshold}`);
   const note = r.note.toLowerCase();
-  assert.ok(note.includes('screening'));
+  assert.ok(note.includes('not a clinical measurement'));
   assert.ok(note.includes('professional'));
 });
 

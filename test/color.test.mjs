@@ -109,5 +109,5 @@ test('tallyColorTest: one missed plate of eight is typical, but the note counts 
   assert.match(oneMiss.note, /7 of 8 plates/);
   assert.doesNotMatch(oneMiss.note, /no colour-vision concern/);
   const allRead = tallyColorTest(plates, plates.map((p) => p.answer));
-  assert.match(allRead.note, /no colour-vision concern flagged/);
+  assert.match(allRead.note, /every plate as expected/);
 });

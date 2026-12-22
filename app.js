@@ -471,8 +471,9 @@ function screenAcuity() {
   return el('section', { class: 'panel' }, [
     el('h2', { text: '3. Visual acuity (distance)' }),
     el('p', { text:
-      `Stand about ${distanceM} m from the screen (as calibrated). Cover one eye ` +
-      'if you like, and click the smallest line whose letters you can read clearly.' }),
+      `Stand about ${distanceM} m from the screen (as calibrated). Keep both eyes ` +
+      'open and click the smallest line whose letters you can read clearly. With both ' +
+      'open, one weak eye can go unnoticed: only an eye test checks each on its own.' }),
     el('div', { class: 'field' }, rows),
     el('p', { class: 'hint', text:
       'Letters are sized from your card calibration and distance. If nothing is ' +
@@ -696,10 +697,15 @@ function screenContrast() {
 // ---------------------------------------------------------------------------
 // Screen: summary
 // ---------------------------------------------------------------------------
+// The core calls the unflagged band 'typical'. Shown to a stranger, that word is
+// a verdict on their eyesight, which a browser check cannot give.
+function bandLabel(band) {
+  return band === 'typical' ? 'nothing flagged' : band ?? 'n/a';
+}
+
 function bandBadge(band) {
   const good = band === 'typical';
-  return el('span', { class: 'badge ' + (good ? 'good' : 'flag'),
-    text: band ?? 'n/a' });
+  return el('span', { class: 'badge ' + (good ? 'good' : 'flag'), text: bandLabel(band) });
 }
 
 // ---------------------------------------------------------------------------
@@ -761,7 +767,7 @@ function tendencyLine(ln, ct) {
     .map((t) => `${t} ${perType[t]?.missed ?? 0}/${perType[t]?.total ?? 0}`)
     .join(', ');
   const withConfidence = tendency.endsWith('-leaning') || tendency === 'mixed'
-    ? ` Confidence: ${ct?.confidence ?? 'low'} - a screening lean, never a diagnosis.`
+    ? ` Confidence: ${ct?.confidence ?? 'low'} - only a leaning, never a diagnosis.`
     : '';
   return el('div', { class: 'result-line tendency-line' + (clear ? '' : ' flag') }, [
     el('div', { class: 'row' }, [
@@ -858,7 +864,7 @@ function screenSaved() {
 
   const items = sessions.map((sess, i) => {
     const bands = Object.entries(sess.modules)
-      .map(([name, fields]) => `${name}: ${fields.band ?? fields.tendency ?? 'n/a'}`)
+      .map(([name, fields]) => `${name}: ${bandLabel(fields.band ?? fields.tendency)}`)
       .join('  ');
     const label = sess.label ?? `Saved run ${i + 1}`;
     return el('div', { class: 'saved-item' }, [
