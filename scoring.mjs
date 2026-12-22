@@ -8,7 +8,7 @@
 
 export const DISCLAIMER =
   'This is not a medical device and not a substitute for a professional eye ' +
-  'exam. Results are an educational screening only and can be affected by your ' +
+  'exam. Results are for learning only and can be affected by your ' +
   'screen, lighting, calibration and distance. See a qualified optometrist or ' +
   'ophthalmologist for any concerns about your vision.';
 
@@ -179,7 +179,7 @@ export function acuityScore({
 function acuityNote(band) {
   switch (band) {
     case 'typical':
-      return 'Your read distance vision looks typical in this quick check.';
+      return 'You read the 20/20 line or a smaller one on this screen. That does not show that your eyes are healthy.';
     case 'mildly-reduced':
       return 'This suggests mildly reduced distance vision. Consider an eye test.';
     case 'moderately-reduced':
@@ -208,7 +208,7 @@ function nearNApprox(logMAR) {
 function nearAcuityNote(band) {
   switch (band) {
     case 'typical':
-      return 'Your near (reading) vision looks typical in this quick check. This is a screening only, not a glasses prescription.';
+      return 'You read the smallest print this quick check asks for. This is not a glasses prescription.';
     case 'mildly-reduced':
       return 'This suggests mildly reduced near (reading) vision. Consider an eye test; this is a screening, not a glasses prescription.';
     case 'moderately-reduced':
@@ -359,8 +359,8 @@ function colorNote(band, correct, total) {
       // One miss in eight is still typical here, but classifyColorTendency can
       // lean on it, so the note must not say that nothing was missed.
       return correct === total
-        ? 'You identified the plates as expected — no colour-vision concern flagged.'
-        : `You read ${correct} of ${total} plates as expected, which this quick check counts as typical.`;
+        ? 'You read every plate as expected in this quick check.'
+        : `You read ${correct} of ${total} plates as expected, which this quick check does not flag.`;
     case 'possible-deficiency':
       return 'Several plates were read differently than expected, which can indicate a colour-vision difference. Consider a professional colour-vision test.';
     case 'significant-difference':
@@ -466,7 +466,7 @@ function colorTendencyNote(tendency) {
   if (tendency === 'none') {
     return (
       'Your responses did not show a consistent colour-vision tendency in this ' +
-      'quick check. This is an educational screening only, not a diagnosis; a ' +
+      'quick check. This is for learning only, not a diagnosis; a ' +
       'professional colour-vision test can classify colour vision.'
     );
   }
@@ -518,7 +518,7 @@ export function astigmatismResult(reportedDarkerAxes) {
     note: indicates
       ? `Some directions (around ${cleaned.join(', ')} degrees) looked darker or sharper. ` +
         'Uneven line contrast can be a sign of astigmatism. An eye test can confirm.'
-      : 'All directions looked about equal — no astigmatism indication in this quick check.',
+      : 'All directions looked about equal to you. This quick check cannot rule astigmatism out.',
   };
 }
 
@@ -585,7 +585,7 @@ export function contrastThreshold(items) {
 function contrastNote(band) {
   switch (band) {
     case 'typical':
-      return 'Your contrast sensitivity looks typical in this quick check.';
+      return 'You saw the gap in the faintest rings this quick check asks for. Screens differ, so take it as a rough result.';
     case 'borderline':
       return 'Your contrast sensitivity looks slightly reduced. Consider an eye test.';
     default:
@@ -670,7 +670,7 @@ export function staircaseThreshold(trials, opts = {}) {
       lapses,
       note:
         `The staircase produced too few reversals (${reversals.length}; need at ` +
-        `least ${minReversals}) to estimate a threshold. This is a screening only; ` +
+        `least ${minReversals}) to estimate a threshold. This is for learning only; ` +
         'retry, and see an eye-care professional for any concern.',
     };
   }
@@ -971,9 +971,9 @@ function reliabilityNote(band) {
     case 'reliable':
       return 'This run looks internally consistent for a quick screening. It is still an educational screening, not a diagnosis; see an eye-care professional for any concern.';
     case 'partial':
-      return 'Some checks were inconclusive, so treat this run as partial. Retry the flagged checks under better conditions; this is a screening only, not a diagnosis.';
+      return 'Some checks were inconclusive, so treat this run as partial. Retry the flagged checks under better conditions; this is for learning only, not a diagnosis.';
     default:
-      return 'This run is unreliable (calibration, a control check, or too many inconclusive results). Retry under better lighting and calibration; this is a screening only — see an eye-care professional for any concern.';
+      return 'This run is unreliable (calibration, a control check, or too many inconclusive results). Retry under better lighting and calibration; this is for learning only — see an eye-care professional for any concern.';
   }
 }
 
