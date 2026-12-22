@@ -7,6 +7,31 @@ the app and `README.md`.
 The format follows [Keep a Changelog](https://keepachangelog.com/); this project
 uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- **Colour plates:** figure and ground shared the luminance of a typical viewer,
+  not of the viewer each plate probes. To a protan viewer, who has no L cones,
+  the digit was 19% darker than its ground, and to a deutan viewer 11% brighter,
+  so on those five plates the dots spelled it out in brightness. They now match
+  for that viewer.
+- **Contrast:** the gap of the ring turned a quarter turn every time, so the
+  answers could be carried on after the ring became too faint to see. The order
+  no longer follows a rule.
+- **Saving:** with storage blocked or full the page said "saved" although nothing
+  was stored. It now says so.
+- **Saved results:** a damaged record left a blank page; it is now skipped. Two
+  runs can no longer share a label after one was deleted.
+- **Colour note:** with one plate of eight missed, the summary said the plates
+  were read as expected, above a flagged tendency from the same answers. It now
+  gives the count.
+- **Phone widths:** the largest acuity lines ran off the page. They now show
+  fewer letters, at the same size. The calibration screen says to turn a phone
+  sideways, because a card is wider than the upright screen.
+- **Near acuity (core only, not in the page):** the approximate N number was 1.6
+  times too large: the 20/50 line at 40 cm is N8, not N13.
+
 ## [2.2.1] - 2026-10-24
 
 ### Changed
