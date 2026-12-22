@@ -8,7 +8,7 @@
 
 export const DISCLAIMER =
   'This is not a medical device and not a substitute for a professional eye ' +
-  'exam. Results are for learning only and can be affected by your ' +
+  'exam. Results are educational only and can be affected by your ' +
   'screen, lighting, calibration and distance. See a qualified optometrist or ' +
   'ophthalmologist for any concerns about your vision.';
 
@@ -210,7 +210,7 @@ function nearAcuityNote(band) {
     case 'typical':
       return 'You read the smallest print this quick check asks for. This is not a glasses prescription.';
     case 'mildly-reduced':
-      return 'This suggests mildly reduced near (reading) vision. Consider an eye test; this is a screening, not a glasses prescription.';
+      return 'This suggests mildly reduced near (reading) vision. Consider an eye test; this is not a glasses prescription.';
     case 'moderately-reduced':
       return 'This suggests moderately reduced near (reading) vision. An eye test is advised; this is not a glasses prescription.';
     default:
@@ -686,7 +686,7 @@ export function staircaseThreshold(trials, opts = {}) {
     lapses,
     note:
       `Estimated from the mean of the last ${used.length} staircase reversal(s). ` +
-      'This is an educational screening estimate, not a clinical measurement; see ' +
+      'This is an educational estimate, not a clinical measurement; see ' +
       'an eye-care professional for any concern.',
   };
 }
@@ -969,7 +969,7 @@ export function assessReliability(session) {
 function reliabilityNote(band) {
   switch (band) {
     case 'reliable':
-      return 'This run looks internally consistent for a quick screening. It is still an educational screening, not a diagnosis; see an eye-care professional for any concern.';
+      return 'This run looks internally consistent for a quick check. It is still educational, not a diagnosis; see an eye-care professional for any concern.';
     case 'partial':
       return 'Some checks were inconclusive, so treat this run as partial. Retry the flagged checks under better conditions; this is for learning only, not a diagnosis.';
     default:
@@ -1189,7 +1189,7 @@ export function compareSessions(prev, curr) {
   return {
     changes,
     note:
-      'This compares two educational screening runs to show a trend only. Trends ' +
+      'This compares two educational runs to show a trend only. Trends ' +
       'can be affected by your screen, lighting and calibration; this is not a ' +
       'diagnosis. See an eye-care professional for any concern.',
   };
