@@ -3,10 +3,11 @@
 // PURE: no DOM, no image assets, no wall clock and no Math.random — the only
 // entropy is the injected seed, so identical inputs must yield byte-identical
 // plates. The colours must GENUINELY sit on the protan/deutan/tritan confusion
-// lines at matched luminance (verified here by converting the emitted sRGB hex
-// back to chromaticity), and the canonical set must activate the scoring
-// core's classifyColorTendency. Educational approximation only — these are not
-// a certified Ishihara set and nothing derived from them is a diagnosis.
+// lines, equally bright to the probed viewer (verified here by converting the
+// emitted sRGB hex back to chromaticity), and the canonical set must activate
+// the scoring core's classifyColorTendency. Educational approximation only —
+// these are not a certified Ishihara set and nothing derived from them is a
+// diagnosis.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -158,14 +159,38 @@ test('palette: figure/ground chromaticities lie on the confusion line of their t
   }
 });
 
-test('palette: figure and ground are luminance-matched so brightness is no cue', () => {
+// Cone excitations of an emitted colour: Smith & Pokorny (1975) fundamentals,
+// scaled so that L + M is the standard luminance Y. M and S are both zero at
+// the protan copunctal point, L and S at the deutan one.
+function coneExcitations(hex) {
+  const { x, y, Y } = srgbHexToXyy(hex);
+  const X = (x * Y) / y;
+  const Z = ((1 - x - y) * Y) / y;
+  return {
+    L: 0.15514 * X + 0.54312 * Y - 0.03286 * Z,
+    M: -0.15514 * X + 0.45684 * Y + 0.03286 * Z,
+    S: 0.01608 * Z,
+  };
+}
+
+test('anti-leak: every cone the probed viewer still has catches the same from figure and ground', () => {
+  // Regression. Figure and ground shared the TYPICAL viewer's luminance, L + M.
+  // A protan viewer has no L cones: to them the figure was 19% darker, and half
+  // of its dots were darker than every ground dot. To a deutan viewer, without
+  // M cones, it was 11% brighter. On all five of those plates the dots spelled
+  // the digit in brightness to exactly the viewer the plate should hide it from.
+  const remaining = { protan: ['M', 'S'], deutan: ['L', 'S'], tritan: ['L', 'M'] };
   for (const type of CONFUSION_TYPES) {
     const palette = platePalette(type);
     assert.equal(palette.figure.length, palette.ground.length);
     for (let i = 0; i < palette.figure.length; i++) {
-      const yf = srgbHexToXyy(palette.figure[i]).Y;
-      const yg = srgbHexToXyy(palette.ground[i]).Y;
-      assert.ok(Math.abs(yf - yg) <= 0.02, `${type} ramp ${i}: |dY| = ${Math.abs(yf - yg)}`);
+      const fig = coneExcitations(palette.figure[i]);
+      const gnd = coneExcitations(palette.ground[i]);
+      for (const cone of remaining[type]) {
+        const ratio = fig[cone] / gnd[cone];
+        assert.ok(Math.abs(ratio - 1) <= 0.02,
+          `${type} ramp ${i}: ${cone} cones catch ${ratio.toFixed(3)} times as much from the figure as from the ground`);
+      }
     }
   }
 });
