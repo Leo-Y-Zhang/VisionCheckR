@@ -101,3 +101,25 @@ test('placement: the README carries the disclaimer in its first screenful', () =
     'README must point at a qualified professional in the first 25 lines',
   );
 });
+
+// The page says "no network calls". The policy makes the browser refuse them; the
+// scan is for what a policy does not cover, such as sending the page elsewhere.
+
+test('privacy: the page has a policy that lets the browser load its own scripts and styles and nothing else', () => {
+  const html = read('index.html');
+  const policies = [...html.matchAll(/<meta http-equiv="Content-Security-Policy" content="(.*?)"/g)];
+  assert.equal(policies.length, 1);
+  assert.ok(policies[0].index < html.search(/<(link|script|style)/), 'the policy must stand before anything it rules');
+  assert.deepEqual(policies[0][1].split('; '), [
+    "default-src 'none'", "script-src 'self'", "style-src 'self'", "base-uri 'none'", "form-action 'none'",
+  ]);
+  assert.doesNotMatch(html, /\sstyle=/, 'the policy would drop an inline style');
+});
+
+test('privacy: nothing in the page or its scripts can make a request', () => {
+  const request = /\b(fetch|XMLHttpRequest|sendBeacon|WebSocket|WebTransport|EventSource|RTCPeerConnection|Worker|Image|location)\b|\bimport\(|(https?:|wss?:|["'`(])\/\/\w/;
+  for (const name of ['index.html', 'app.js', 'scoring.mjs', 'plates.mjs', 'styles.css']) {
+    const found = read(name).split('\n').filter((line) => request.test(line));
+    assert.deepEqual(found, [], name);
+  }
+});

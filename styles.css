@@ -60,6 +60,7 @@ header.app-header .tag { color: var(--ink-dim); font-size: 0.95rem; }
   font-size: 0.95rem;
 }
 .disclaimer strong { color: #3d2a00; }
+noscript .disclaimer { margin: 1rem; }
 .disclaimer.mini {
   font-size: 0.85rem;
   padding: 0.55rem 0.8rem;

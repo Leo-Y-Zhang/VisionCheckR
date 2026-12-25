@@ -473,7 +473,8 @@ function screenAcuity() {
     el('p', { text:
       `Stand about ${distanceM} m from the screen (as calibrated). Keep both eyes ` +
       'open and click the smallest line whose letters you can read clearly. With both ' +
-      'open, one weak eye can go unnoticed: only an eye test checks each on its own.' }),
+      'open, one weak eye can go unnoticed. To compare them, do the test again with one ' +
+      'eye covered, then with the other.' }),
     el('div', { class: 'field' }, rows),
     el('p', { class: 'hint', text:
       'Letters are sized from your card calibration and distance. If nothing is ' +

@@ -19,7 +19,7 @@ import {
   tallyColorTest,
 } from '../scoring.mjs';
 
-const GOLDEN_DIGEST = '6585d494462b6bd803b3b0ef9a2bd99cab8adfdb9ddb73bba9310c5301bed880';
+const GOLDEN_DIGEST = '8758b37ef06fb2f063ba07f75c3749d309ff53c801c26f026c2790257f5af66b';
 
 function canonicalReportJson() {
   const acuity = acuityScore({ lineIndex: 5, actualDistanceM: 3 });

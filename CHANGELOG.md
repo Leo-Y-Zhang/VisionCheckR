@@ -11,6 +11,11 @@ uses [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- **Both eyes:** the distance result, on the page, in print and in the report, says that
+  both eyes were tested together and that one weak eye can hide behind a good one. It
+  says to repeat the test with one eye covered, then with the other.
+- **Privacy:** a content security policy in the page makes the browser refuse every
+  request except for the page's own scripts and styles.
 - **Wording:** when nothing is flagged, the page says what you read or saw. It used
   to say that your vision "looks typical", which a browser check with no validation
   behind it cannot know. The distance test now asks for both eyes open and says that
