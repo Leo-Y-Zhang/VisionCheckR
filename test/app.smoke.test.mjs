@@ -1027,3 +1027,16 @@ test('acuity: on a phone every line fits the page, with fewer letters, not small
     globalThis.window.innerWidth = wide;
   }
 });
+
+test('both eyes: the result, the text report and the JSON report say that one weak eye can hide', async () => {
+  resetToIntro();
+  completeRun({ correctColor: true, smallestLine: true });
+  capturedDownloads.length = 0;
+  clickClass('download-text');
+  clickClass('download-json');
+  const [text, json] = await Promise.all(capturedDownloads.map((blob) => blob.text()));
+  for (const said of [appRoot.textContent, text, json]) {
+    assert.match(said, /With both eyes open, one weak eye can hide behind a good one/);
+    assert.match(said, /again with one eye covered, then with the other\. If the results differ, see an optician/);
+  }
+});

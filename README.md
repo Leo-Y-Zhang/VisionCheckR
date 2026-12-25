@@ -146,8 +146,8 @@ npm test          # alias for: node --test
 Expected output:
 
 ```
-ℹ tests 202
-ℹ pass 202
+ℹ tests 205
+ℹ pass 205
 ℹ fail 0
 ```
 
@@ -160,7 +160,7 @@ VisionCheckR/
   app.js                  # UI controller: canvas modules wired to the core
   scoring.mjs             # pure, tested scoring core (no DOM, no deps)
   plates.mjs              # pure, deterministic confusion-line plate generator
-  test/                   # 15 suites, 202 tests, Node built-in runner
+  test/                   # 15 suites, 205 tests, Node built-in runner
     scoring.test.mjs      # unit tests for the v1 scoring functions
     ...                   # one focused suite per v2 capability
     app.smoke.test.mjs    # headless end-to-end run of app.js via a DOM stub
@@ -180,7 +180,7 @@ The suite runs on the **Node built-in test runner** — no dependencies, no conf
 npm test          # node --test
 ```
 
-The current suite is **202 tests, all passing**:
+The current suite is **205 tests, all passing**:
 
 - The `test/*.test.mjs` files cover the v1 core (calibration math, acuity scoring
   and bands, optotype geometry, the colour tally with control-plate reliability,
@@ -214,8 +214,9 @@ CI runs the same `npm test` on every push and pull request
   page header, on the summary, and in this README by design.
 - **See a professional.** The summary always recommends a professional eye exam,
   and does so more urgently whenever any module is flagged.
-- **Local-only.** No accounts, no cookies, no analytics, no network requests. Your
-  responses never leave the browser tab. (The `python -m http.server` the Quickstart
+- **Local-only.** No accounts, no cookies, no analytics, no network requests: a content
+  security policy in the page makes the browser refuse them. Your responses never leave
+  the browser tab. (The `python -m http.server` the Quickstart
   uses only serves the static files; it never receives your answers.)
 - **Saved results are PII-free and deletable.** Saving is optional, lives only in
   this browser's localStorage, and contains only module bands, scores and
@@ -231,7 +232,8 @@ CI runs the same `npm test` on every push and pull request
 - On-screen acuity and contrast depend entirely on **correct card calibration and a
   correctly measured viewing distance** — the numbers are only as good as those
   inputs.
-- Testing is **binocular** (both eyes at once); there is no per-eye separation.
+- Testing is **binocular** (both eyes at once); there is no per-eye separation. The result
+  says so, and how to compare the two eyes by covering one.
 - Rendering varies with display, brightness, colour profile and ambient light, so
   results are indicative, not clinical measurements.
 

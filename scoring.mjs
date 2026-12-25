@@ -721,6 +721,11 @@ const EYE_ASYMMETRY = Object.freeze({
   contrast: { field: 'logCS', threshold: 0.3, unit: 'logCS' },
 });
 
+/** Said with every distance result. The page cannot know whether an eye was covered. */
+const BOTH_EYES_NOTE =
+  'With both eyes open, one weak eye can hide behind a good one. If you tested that way, do the ' +
+  'test again with one eye covered, then with the other. If the results differ, see an optician.';
+
 /**
  * Compare the same module's result between the two eyes and flag a NOTABLE
  * interocular difference. EDUCATIONAL only — a difference is worth mentioning to
@@ -800,7 +805,7 @@ export function summarize(results = {}) {
   const flags = [];
 
   if (results.acuity) {
-    lines.push({ module: 'Visual acuity', text: results.acuity.note });
+    lines.push({ module: 'Visual acuity', text: `${results.acuity.note} ${BOTH_EYES_NOTE}` });
     if (results.acuity.band && !['typical'].includes(results.acuity.band)) {
       flags.push('acuity');
     }
