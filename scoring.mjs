@@ -721,10 +721,10 @@ const EYE_ASYMMETRY = Object.freeze({
   contrast: { field: 'logCS', threshold: 0.3, unit: 'logCS' },
 });
 
-/** Said with every distance result: the page tests both eyes at once. */
+/** Said with every distance result. The page cannot know whether an eye was covered. */
 const BOTH_EYES_NOTE =
-  'This tests both eyes together, so one weak eye can hide behind a good one. Do the test ' +
-  'again with one eye covered, then with the other. If the results differ, see an optician.';
+  'With both eyes open, one weak eye can hide behind a good one. If you tested that way, do the ' +
+  'test again with one eye covered, then with the other. If the results differ, see an optician.';
 
 /**
  * Compare the same module's result between the two eyes and flag a NOTABLE

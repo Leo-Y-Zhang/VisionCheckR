@@ -1028,7 +1028,7 @@ test('acuity: on a phone every line fits the page, with fewer letters, not small
   }
 });
 
-test('both eyes: the result, the text report and the JSON report say that they were tested together', async () => {
+test('both eyes: the result, the text report and the JSON report say that one weak eye can hide', async () => {
   resetToIntro();
   completeRun({ correctColor: true, smallestLine: true });
   capturedDownloads.length = 0;
@@ -1036,7 +1036,7 @@ test('both eyes: the result, the text report and the JSON report say that they w
   clickClass('download-json');
   const [text, json] = await Promise.all(capturedDownloads.map((blob) => blob.text()));
   for (const said of [appRoot.textContent, text, json]) {
-    assert.match(said, /tests both eyes together, so one weak eye can hide behind a good one/);
+    assert.match(said, /With both eyes open, one weak eye can hide behind a good one/);
     assert.match(said, /again with one eye covered, then with the other\. If the results differ, see an optician/);
   }
 });
