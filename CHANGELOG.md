@@ -17,6 +17,8 @@ uses [Semantic Versioning](https://semver.org/).
   with both eyes open one weak eye can hide behind a good one. It says to repeat the test with one eye covered, then with the other.
 - **Privacy:** a content security policy in the page makes the browser refuse every
   request except for the page's own scripts and styles.
+  The README no longer says that nothing you type leaves the tab: a run that you save is kept
+  in the browser, and a report that you download is a file.
 - **Wording:** when nothing is flagged, the page says what you read or saw. It used
   to say that your vision "looks typical", which a browser check with no validation
   behind it cannot know. The distance test now asks for both eyes open and says that
