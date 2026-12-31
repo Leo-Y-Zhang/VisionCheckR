@@ -11,8 +11,8 @@ static page and turns them into plain-language feedback. The non-obvious part is
 where it draws the line: all the scoring (calibration math, acuity bands,
 colour tally, contrast staircase, astigmatism read-out, combined summary) lives in
 one pure, deterministic ES module with no DOM and no dependencies, so the scoring
-core is fully unit-tested without a browser or a test framework. Nothing you type
-ever leaves the tab.
+core is fully unit-tested without a browser or a test framework. Your answers stay
+in the browser.
 
 > **Not a medical device. Not a diagnosis.**
 > VisionCheckR is for learning only. It cannot diagnose any
@@ -42,8 +42,9 @@ Four self-test modules, then a combined summary:
 4. **Contrast sensitivity** — a Landolt "C" whose contrast fades each trial. You
    pick the direction of the gap; the faintest one you still get sets a threshold.
 
-Every response stays in the browser tab. There are **no accounts, no storage
-uploads, no analytics, and no network calls**.
+Your answers stay in the browser: they are kept only if you save a run, and leave it
+only when you print the results or download a report. There are **no accounts, no uploads, no analytics,
+and no network calls**.
 
 ## What's new in v2
 
@@ -217,8 +218,8 @@ CI runs the same `npm test` on every push and pull request
 - **See a professional.** The summary always recommends a professional eye exam,
   and does so more urgently whenever any module is flagged.
 - **Local-only.** No accounts, no cookies, no analytics, no network requests: a content
-  security policy in the page makes the browser refuse them. Your responses never leave
-  the browser tab. (The `python -m http.server` the Quickstart
+  security policy in the page makes the browser refuse them. Your answers stay in
+  the browser, unless you print them or download a report. (The `python -m http.server` the Quickstart
   uses only serves the static files; it never receives your answers.)
 - **Saved results are PII-free and deletable.** Saving is optional, lives only in
   this browser's localStorage, and contains only module bands, scores and
