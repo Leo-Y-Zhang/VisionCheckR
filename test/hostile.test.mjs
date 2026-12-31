@@ -14,6 +14,8 @@ const THROWERS = [
   ['snellenLetterHeightPx', [{ marArcmin: -1, distanceM: 1, pixelsPerMm: 1 }]],
   ['acuityScore', [{ lineIndex: 1.5, actualDistanceM: 3 }]],
   ['acuityScore', [{ lineIndex: 99, actualDistanceM: 3 }]],
+  ['acuityErrorNote', [null, 3]],
+  ['acuityErrorNote', [{ effectiveMAR: 1 }, '3']],
   ['nearAcuityScore', [{ lineIndex: 'x', actualDistanceM: 0.4 }]],
   ['tallyColorTest', ['x', []]],
   ['tallyColorTest', [[], []]],

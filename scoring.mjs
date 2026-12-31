@@ -176,6 +176,31 @@ export function acuityScore({
   };
 }
 
+/** The distance result of a run without a chart: the screen was never matched to a card. */
+export const ACUITY_LEFT_OUT = Object.freeze({
+  lineIndex: -1,
+  readable: false,
+  band: 'inconclusive',
+  note:
+    'The distance test was left out, because the size of the letters on this screen ' +
+    'was not known. Nothing here says how well you see at a distance.',
+});
+
+/**
+ * How much a wrong distance or a wrongly matched card changes a distance result.
+ * A letter looks as tall as its height divided by the distance, so the same line
+ * read from half the distance stands for an angle twice as large, and letters
+ * drawn a tenth too tall for one a tenth larger. The page can check neither.
+ */
+export function acuityErrorNote(acuity, distanceM) {
+  requireFiniteNumber('effectiveMAR', acuity?.effectiveMAR);
+  requireFiniteNumber('distanceM', distanceM);
+  const means = (factor) => `20/${Math.max(1, Math.round(20 * acuity.effectiveMAR * factor))}`;
+  return `The result is only as right as your measurements. If you were ${round(distanceM * 0.75, 2)} m from the ` +
+    `screen and not ${round(distanceM, 2)} m, the line you read stands for ${means(4 / 3)} and not ${means(1)}; ` +
+    `at half the distance, for ${means(2)}. If the box was a tenth wider than your card, for ${means(1.1)}.`;
+}
+
 function acuityNote(band) {
   switch (band) {
     case 'typical':
@@ -797,7 +822,7 @@ export function compareEyes(moduleKey, left, right) {
 /**
  * Combine per-module results into plain-language, NON-DIAGNOSTIC feedback.
  *
- * @param {object} results { acuity?, color?, astigmatism?, contrast? }
+ * @param {object} results { acuity?, color?, astigmatism?, contrast?, viewingDistanceM? }
  * @returns {object} { anyFlags, headline, lines[], recommendation, disclaimer }
  */
 export function summarize(results = {}) {
@@ -805,7 +830,10 @@ export function summarize(results = {}) {
   const flags = [];
 
   if (results.acuity) {
-    lines.push({ module: 'Visual acuity', text: `${results.acuity.note} ${BOTH_EYES_NOTE}` });
+    const { note, readable } = results.acuity;
+    const error = readable && Number.isFinite(results.viewingDistanceM) && results.viewingDistanceM > 0
+      ? ` ${acuityErrorNote(results.acuity, results.viewingDistanceM)}` : '';
+    lines.push({ module: 'Visual acuity', text: `${note}${error} ${BOTH_EYES_NOTE}` });
     if (results.acuity.band && !['typical'].includes(results.acuity.band)) {
       flags.push('acuity');
     }

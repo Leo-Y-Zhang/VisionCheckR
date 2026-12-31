@@ -22,6 +22,9 @@
 * { box-sizing: border-box; }
 
 html, body {
+  /* a phone must not enlarge text on its own: the letters have a set height */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
   margin: 0;
   padding: 0;
   background: var(--bg);
@@ -137,6 +140,9 @@ button:focus-visible, a:focus-visible, input:focus-visible, [tabindex]:focus-vis
 
 .field { margin: 0.7rem 0; }
 .field label { display: block; font-weight: 600; margin-bottom: 0.25rem; }
+.field.tick { display: flex; align-items: center; gap: 0.6rem; }
+.field.tick input { width: 1.4rem; height: 1.4rem; flex: none; accent-color: var(--accent); }
+.field.tick label { margin: 0; padding: 0.5rem 0; }
 .field .hint { color: var(--ink-dim); font-size: 0.85rem; }
 input[type="text"], input[type="number"] {
   font: inherit;
@@ -198,6 +204,7 @@ canvas { max-width: 100%; height: auto; image-rendering: auto; }
   line-height: 1;
   white-space: nowrap;
 }
+.size-probe { position: absolute; visibility: hidden; white-space: nowrap; }
 .snellen-line.selected { background: #dbeef3; outline: 2px solid var(--accent); }
 /* A line this screen cannot draw at its true size: shown, but not selectable. */
 .snellen-line.unavailable { opacity: 0.45; cursor: not-allowed; }
