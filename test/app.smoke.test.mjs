@@ -183,11 +183,18 @@ globalThis.document = {
 // simulated restarts within the test process.
 const localStore = new Map();
 const windowListeners = {};
+const viewportListeners = {};
+let everyHalfSecond = () => {};
 globalThis.window = {
   scrollTo() {},
   devicePixelRatio: 1,
   addEventListener: (type, fn) => { windowListeners[type] = fn; },
+  visualViewport: { scale: 1, addEventListener: (type, fn) => { viewportListeners[type] = fn; } },
+  setInterval: (fn, ms) => { assert.equal(ms, 500); everyHalfSecond = fn; },
+  navigator: { vendor: 'Google Inc.' },
+  screen: { width: 1920, height: 1080, availLeft: 0, availTop: 0 },
   innerWidth: 1280,
+  outerWidth: 1280,
   print() {},
   localStorage: {
     getItem: (k) => (localStore.has(k) ? localStore.get(k) : null),
@@ -240,6 +247,12 @@ function clickClass(cls) {
   if (!n) throw new Error(`no element with class "${cls}" in current screen`);
   n.dispatch('click');
 }
+// Say on the calibration screen that the box is as wide as the card.
+function tickCard(checked = true) {
+  const box = findByClass('card-fits');
+  box.checked = checked;
+  box.dispatch('change');
+}
 // The span holding an acuity row's letters.
 function lettersIn(row) {
   let found = null;
@@ -271,6 +284,7 @@ function completeRun({
   // Calibration persists across Start over, so set the distance every run.
   const dist = findByAriaLabel('Viewing distance in metres');
   dist.dispatch('input', { target: { value: String(distanceValue) } });
+  tickCard();
   clickClass('primary'); // calibrate -> colour
   for (let i = 0; i < PLATES.length; i++) {
     const answer = colorAnswerFor
@@ -299,6 +313,7 @@ test('app.js drives the whole flow and every module records a result', async () 
   clickClass('primary'); // intro -> calibrate
   assert.equal(state.step, 'calibrate');
 
+  tickCard();
   clickClass('primary'); // calibrate -> colour
   assert.equal(state.step, 'color');
 
@@ -650,7 +665,9 @@ test('acuity: a line the screen cannot draw at its true size is not offered as a
 function resetToIntro() {
   const state = globalThis.window.VisionCheckR.state;
   if (state.step === 'calibrate') clickClass('ghost'); // its Back returns to the intro
-  while (['color', 'acuity', 'astigmatism'].includes(state.step)) clickClass('primary');
+  while (['color', 'acuity', 'astigmatism'].includes(state.step)) {
+    clickClass(findByClass('leave-out') ? 'leave-out' : 'primary'); // no chart: the way past it
+  }
   while (state.step === 'contrast') clickClass(state.contrastTrials[state.contrastIdx].gap);
   backToIntro();
 }
@@ -663,6 +680,7 @@ function openAcuityAt(distanceValue) {
   clickClass('primary'); // intro -> calibrate
   findByAriaLabel('Viewing distance in metres')
     .dispatch('input', { target: { value: String(distanceValue) } });
+  tickCard();
   clickClass('primary'); // calibrate -> colour
   for (let i = 0; i < PLATES.length; i++) clickClass('primary'); // -> acuity
   assert.equal(state.step, 'acuity');
@@ -1049,57 +1067,196 @@ function zoom(devicePixelRatio, { tellThePage = true } = {}) {
   globalThis.window.devicePixelRatio = devicePixelRatio;
   if (tellThePage) windowListeners.resize?.();
 }
+const chartLines = () => findAllByClass('snellen-line').length;
+function pastThePlates() {
+  for (let i = 0; i < PLATES.length; i++) clickClass('primary');
+  assert.equal(globalThis.window.VisionCheckR.state.step, 'acuity');
+}
 
-test('acuity: a zoom after the card was matched takes the chart away, because every letter would be too large', () => {
+test('acuity: a card matched before a zoom is not a match, however the page is left', () => {
+  // Regression. The size was noted when Continue was pressed, not when the card
+  // was matched: match, zoom to 200%, Continue, and a 20/20 line stood there
+  // twice too tall, was read and was called typical.
+  const state = globalThis.window.VisionCheckR.state;
+  for (const tellThePage of [true, false]) {
+    try {
+      resetToIntro();
+      clickClass('primary'); // intro -> calibrate
+      tickCard();
+      zoom(2, { tellThePage });
+      if (tellThePage) {
+        assert.equal(findByClass('card-fits').checked, false, 'the tick goes with the zoom');
+        assert.match(findByClass('rescaled').textContent, /changed since you matched the card/);
+      }
+      clickClass('primary'); // Continue
+      pastThePlates();
+      assert.equal(chartLines(), 0, 'no chart at twice the size');
+      zoom(1);
+      assert.equal(chartLines(), SNELLEN_LINES.length, 'back at the zoom of the match there is one');
+    } finally {
+      zoom(1);
+    }
+  }
+});
+
+test('acuity: to match the card again takes more than walking past the box', () => {
   const state = globalThis.window.VisionCheckR.state;
   try {
     openAcuityAt(3)[7].row.dispatch('click');
     assert.equal(state.acuityLineIndex, 7);
     zoom(2);
-    assert.equal(findAllByClass('snellen-line').length, 0, 'no chart at the wrong size');
+    assert.equal(chartLines(), 0, 'no chart at the wrong size');
     assert.equal(state.acuityLineIndex, undefined, 'and no pick from it');
-    zoom(1);
-    assert.equal(findAllByClass('snellen-line').length, SNELLEN_LINES.length, 'the zoom undone brings it back');
 
-    // Matched again at the new zoom, the test goes on where it was, without the colour plates.
-    zoom(2);
-    clickClass('primary');
+    clickClass('primary'); // Match the card again
     assert.equal(state.step, 'calibrate');
+    assert.equal(state.calibration.cardWidthPx, 160, 'the box is shown as wide on the glass as it was');
+    clickClass('primary'); // Back to the distance test, the box not touched
+    assert.equal(state.step, 'acuity');
+    assert.equal(chartLines(), 0, 'nobody said that the box fits now');
+
+    clickClass('primary');
+    tickCard();
     clickClass('primary');
     assert.equal(state.step, 'acuity');
-    assert.equal(findAllByClass('snellen-line').length, SNELLEN_LINES.length);
+    assert.equal(chartLines(), SNELLEN_LINES.length);
     zoom(1);
-    assert.equal(findAllByClass('snellen-line').length, 0, 'the new match counts, not the first one');
+    assert.equal(chartLines(), 0, 'the new match counts, not the first one');
   } finally {
-    zoom(state.calibration.pageScale); // a chart again, so that the way out is open
-    resetToIntro();
     zoom(1);
+    resetToIntro();
+    state.calibration.cardWidthPx = 320;
+  }
+});
+
+test('acuity: every other change of size after the match takes the chart away, and undoing it brings it back', () => {
+  const { window } = globalThis;
+  const { visualViewport, screen, navigator } = window;
+  const changes = {
+    'two fingers on the page': [() => { visualViewport.scale = 1.5; viewportListeners.resize(); },
+      () => { visualViewport.scale = 1; viewportListeners.resize(); }],
+    'a page that comes back from the history at another zoom': [
+      () => { window.devicePixelRatio = 1.25; windowListeners.pageshow(); },
+      () => { window.devicePixelRatio = 1; windowListeners.pageshow(); }],
+    'another screen with as many pixels and the same scale': [
+      () => { screen.availLeft = 1920; everyHalfSecond(); }, () => { screen.availLeft = 0; everyHalfSecond(); }],
+    'another resolution with the same scale': [
+      () => { Object.assign(screen, { width: 1280, height: 720 }); everyHalfSecond(); },
+      () => { Object.assign(screen, { width: 1920, height: 1080 }); everyHalfSecond(); }],
+  };
+  for (const [what, [change, undo]] of Object.entries(changes)) {
+    openAcuityAt(3);
+    try {
+      change();
+      assert.equal(chartLines(), 0, what);
+    } finally {
+      undo();
+    }
+    assert.equal(chartLines(), SNELLEN_LINES.length, `${what}, undone`);
+  }
+  // A Safari that keeps the zoom out of devicePixelRatio: the page gets narrower, the window does not.
+  navigator.vendor = 'Apple Computer, Inc.';
+  try {
+    openAcuityAt(3);
+    window.innerWidth = 1280 / 1.15;
+    windowListeners.resize();
+    assert.equal(chartLines(), 0, 'one step of zoom in an older Safari');
+    window.innerWidth = 900;
+    window.outerWidth = 900;
+    windowListeners.resize();
+    assert.equal(chartLines(), SNELLEN_LINES.length, 'a narrower window is not a zoom');
+  } finally {
+    navigator.vendor = 'Google Inc.';
+    window.innerWidth = 1280;
+    window.outerWidth = 1280;
+  }
+});
+
+test('acuity: turning a phone or resizing the window leaves the chart alone', () => {
+  const { window } = globalThis;
+  openAcuityAt(3);
+  try {
+    Object.assign(window.screen, { width: 1080, height: 1920 });
+    window.innerWidth = 700;
+    windowListeners.resize();
+    everyHalfSecond();
+    assert.equal(chartLines(), SNELLEN_LINES.length);
+  } finally {
+    Object.assign(window.screen, { width: 1920, height: 1080 });
+    window.innerWidth = 1280;
   }
 });
 
 test('acuity: a zoom that the browser did not announce still cannot give a result', () => {
   const state = globalThis.window.VisionCheckR.state;
-  openAcuityAt(3)[7].row.dispatch('click');
-  const before = state.results.acuity;
-  try {
-    zoom(1.5, { tellThePage: false });
-    clickClass('primary'); // Finish acuity test
-    assert.equal(state.step, 'acuity');
-    assert.equal(state.results.acuity, before);
-    assert.equal(findAllByClass('snellen-line').length, 0);
-  } finally {
-    zoom(1);
+  for (const press of [() => clickClass('primary'), () => clickClass('snellen-line')]) {
+    openAcuityAt(3)[7].row.dispatch('click');
+    const before = state.results.acuity;
+    try {
+      zoom(1.5, { tellThePage: false });
+      press(); // Finish acuity test, or another line
+      assert.equal(state.step, 'acuity');
+      assert.equal(state.results.acuity, before);
+      assert.equal(chartLines(), 0);
+    } finally {
+      zoom(1);
+    }
   }
 });
 
-test('acuity: a line that the browser draws larger than asked, by a minimum font size, cannot be chosen', () => {
+test('acuity: a pick does not outlive the width or the distance it was read at', () => {
+  const state = globalThis.window.VisionCheckR.state;
+  const again = {
+    'the width was corrected': () => findByAriaLabel('Adjust on-screen card width to match a real card')
+      .dispatch('input', { target: { value: '300' } }),
+    'the distance was corrected': () => findByAriaLabel('Viewing distance in metres')
+      .dispatch('input', { target: { value: '2' } }),
+  };
+  for (const [what, correct] of Object.entries(again)) {
+    openAcuityAt(3)[7].row.dispatch('click');
+    clickClass('measure-again');
+    assert.equal(state.step, 'calibrate');
+    const ticked = findByClass('card-fits');
+    assert.equal(ticked.checked, true, 'nothing changed yet');
+    correct();
+    assert.equal(ticked.checked, what !== 'the width was corrected', 'another width is not matched yet');
+    if (!ticked.checked) tickCard();
+    clickClass('primary');
+    assert.equal(state.step, 'acuity', 'straight back, not through the plates');
+    assert.equal(chartLines(), SNELLEN_LINES.length);
+    assert.equal(state.acuityLineIndex, undefined, what);
+  }
+  state.calibration.cardWidthPx = 320;
+  resetToIntro();
+});
+
+test('acuity: without a card there is no chart, and the distance test is left out, not passed', () => {
+  const state = globalThis.window.VisionCheckR.state;
+  resetToIntro();
+  clickClass('primary'); // intro -> calibrate
+  tickCard(false);
+  assert.equal(findByClass('primary').textContent, 'Continue without the distance test');
+  clickClass('primary');
+  pastThePlates();
+  assert.equal(chartLines(), 0);
+  assert.match(findByClass('rescaled').textContent, /has not been matched to a card/);
+  clickClass('leave-out');
+  clickClass('primary'); // astigmatism -> contrast
+  while (state.step === 'contrast') clickClass(state.contrastTrials[state.contrastIdx].gap);
+  assert.equal(state.step, 'summary');
+  assert.equal(state.results.acuity.band, 'inconclusive');
+  assert.ok(state.results.reliability.band !== 'reliable');
+  assert.match(appRoot.textContent, /The distance test was left out/);
+  assert.doesNotMatch(appRoot.textContent, /Nothing was flagged/);
+});
+
+// A browser that draws text of `asked` px at drawnPx(asked).
+function withTextDrawn(drawnPx, run) {
   const make = globalThis.document.createElement;
-  const ADVANCE = 0.6, MINIMUM_PX = 24;
+  const ADVANCE = 0.6;
   globalThis.document.createElement = (tag) => {
     const node = make(tag);
-    node.getBoundingClientRect = () => ({
-      width: 10 * ADVANCE * Math.max(MINIMUM_PX, parseFloat(node.style.fontSize)),
-    });
+    node.getBoundingClientRect = () => ({ width: 10 * ADVANCE * drawnPx(parseFloat(node.style.fontSize)) });
     if (tag === 'canvas') {
       const { getContext } = node;
       node.getContext = () => new Proxy(getContext(), { get: (ctx, key) => (key === 'measureText'
@@ -1109,14 +1266,56 @@ test('acuity: a line that the browser draws larger than asked, by a minimum font
     return node;
   };
   try {
+    run();
+  } finally {
+    globalThis.document.createElement = make;
+  }
+}
+
+test('acuity: a line that the browser draws larger than asked, by a minimum font size, cannot be chosen', () => {
+  const MINIMUM_PX = 24;
+  withTextDrawn((asked) => Math.max(MINIMUM_PX, asked), () => {
     const lines = openAcuityAt(1);
     assert.ok(lines.some((l) => l.fontPx * 1.05 < MINIMUM_PX) && lines.some((l) => l.selectable));
     for (const line of lines) {
-      // Up to 5% is let through; the next line up is 20% larger or more.
       if (line.fontPx * 1.05 < MINIMUM_PX) assert.equal(line.selectable, false, `${line.snellen} is drawn too large`);
     }
-  } finally {
-    globalThis.document.createElement = make;
+  });
+});
+
+test('acuity: a line may be drawn 4% larger than it says and not 6%', () => {
+  const twentyTwenty = openAcuityAt(3)[7].fontPx;
+  for (const [larger, selectable] of [[1.04, true], [1.06, false]]) {
+    withTextDrawn((asked) => Math.max(twentyTwenty * larger, asked), () => {
+      assert.equal(openAcuityAt(3)[7].selectable, selectable, `${larger} times`);
+    });
+  }
+});
+
+test('acuity: a zoom of the text alone makes every line too large, also one that was on show', () => {
+  let text = 1;
+  withTextDrawn((asked) => text * asked, () => {
+    assert.ok(openAcuityAt(3)[7].selectable);
+    text = 2;
+    everyHalfSecond();
+    const left = findAllByClass('snellen-line').filter((row) => row.getAttribute('aria-disabled') !== 'true');
+    assert.equal(left.length, 0, 'the top line too, which is drawn smaller than it says until the text is zoomed');
+  });
+});
+
+test('acuity: the result says how much a wrong distance or a wrongly matched card would change it', async () => {
+  resetToIntro();
+  completeRun({ correctColor: true, distanceValue: 3 });
+  const state = globalThis.window.VisionCheckR.state;
+  while (state.step === 'summary') clickClass('restart');
+  openAcuityAt(3)[7].row.dispatch('click'); // the 20/20 line
+  clickClass('primary'); // Finish -> astigmatism
+  clickClass('primary'); // -> contrast
+  while (state.step === 'contrast') clickClass(state.contrastTrials[state.contrastIdx].gap);
+  capturedDownloads.length = 0;
+  clickClass('download-text');
+  for (const said of [appRoot.textContent, await capturedDownloads[0].text()]) {
+    assert.match(said, /If you were 2\.25 m from the screen and not 3 m, the line you read stands for 20\/27 and not 20\/20; at half the distance, for 20\/40\. If the box was a tenth wider than your card, for 20\/22\./);
   }
 });
 

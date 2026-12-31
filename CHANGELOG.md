@@ -11,6 +11,8 @@ uses [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- **Distance and card:** the distance result says how much it changes if you stood nearer than
+  you typed or the box was wider than your card, and the chart has a button to correct them.
 - **Both eyes:** the distance result, on the page, in print and in the report, says that
   with both eyes open one weak eye can hide behind a good one. It says to repeat the test with one eye covered, then with the other.
 - **Privacy:** a content security policy in the page makes the browser refuse every
@@ -25,8 +27,13 @@ uses [Semantic Versioning](https://semver.org/).
 
 - **Distance test, zoom:** the card was matched at one zoom and the chart believed it for
   ever. At 200% every letter was twice as tall as its line says, so 20/40 eyes could read
-  "20/20". A zoom, a pinch or a screen with another scale now takes the chart away until the card is
-  matched again or the zoom is undone.
+  "20/20". You now tick that the card and the box have the same width, and there is a chart
+  only while the page has the size it had at that tick. A zoom, a pinch, another screen or a
+  page that comes back from the history at another zoom takes the chart away until the card
+  is matched again or the change is undone. Without a card the distance test is left out,
+  and the summary says so; it used to run on a guessed screen size.
+- **Distance test, text zoom:** a browser that enlarges only the text drew every line too
+  large. Such lines can no longer be chosen.
 - **Distance test, minimum font size:** with a minimum font size of 24 in the browser the 20/10
   letters came out 1.7 times too large at 3 m. The page now measures what is really drawn and does not
   offer a line that is more than 5% too large.

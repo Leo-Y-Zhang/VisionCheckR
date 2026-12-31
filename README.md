@@ -34,7 +34,9 @@ Four self-test modules, then a combined summary:
    tendency read-out.
 2. **Visual acuity (distance)** — a Snellen-style chart. You first calibrate the
    screen with a real bank card (85.6 mm) so letters are sized correctly, note
-   your viewing distance, then select the smallest line you can read.
+   your viewing distance, then select the smallest line you can read. The chart
+   is there only while the page has the size at which you said that the card fits:
+   a zoom, a pinch or another screen takes it away.
 3. **Astigmatism fan** — a radiating line "fan"/dial. You report whether any
    directions look darker or sharper than the rest.
 4. **Contrast sensitivity** — a Landolt "C" whose contrast fades each trial. You
@@ -146,8 +148,8 @@ npm test          # alias for: node --test
 Expected output:
 
 ```
-ℹ tests 205
-ℹ pass 205
+ℹ tests 219
+ℹ pass 219
 ℹ fail 0
 ```
 
@@ -160,7 +162,7 @@ VisionCheckR/
   app.js                  # UI controller: canvas modules wired to the core
   scoring.mjs             # pure, tested scoring core (no DOM, no deps)
   plates.mjs              # pure, deterministic confusion-line plate generator
-  test/                   # 15 suites, 205 tests, Node built-in runner
+  test/                   # 15 suites, Node built-in runner
     scoring.test.mjs      # unit tests for the v1 scoring functions
     ...                   # one focused suite per v2 capability
     app.smoke.test.mjs    # headless end-to-end run of app.js via a DOM stub
@@ -180,7 +182,7 @@ The suite runs on the **Node built-in test runner** — no dependencies, no conf
 npm test          # node --test
 ```
 
-The current suite is **205 tests, all passing**:
+What the suite covers:
 
 - The `test/*.test.mjs` files cover the v1 core (calibration math, acuity scoring
   and bands, optotype geometry, the colour tally with control-plate reliability,
@@ -231,7 +233,10 @@ CI runs the same `npm test` on every push and pull request
   a professional colour-vision test is needed for that.
 - On-screen acuity and contrast depend entirely on **correct card calibration and a
   correctly measured viewing distance** — the numbers are only as good as those
-  inputs.
+  inputs. The page cannot check either of them; the result says how much an error
+  changes it (from half the distance you typed, "20/20" stands for 20/40).
+- A Safari that leaves the page zoom out of `devicePixelRatio` is handled by comparing
+  the page with its window. That is tested with a stub, not in such a Safari.
 - Testing is **binocular** (both eyes at once); there is no per-eye separation. The result
   says so, and how to compare the two eyes by covering one.
 - Rendering varies with display, brightness, colour profile and ambient light, so
