@@ -1122,6 +1122,14 @@ test('acuity: to match the card again takes more than walking past the box', () 
     assert.equal(chartLines(), SNELLEN_LINES.length);
     zoom(1);
     assert.equal(chartLines(), 0, 'the new match counts, not the first one');
+
+    openAcuityAt(3);
+    zoom(2);
+    clickClass('primary'); // Match the card again: the box is now 160 wide
+    zoom(1); // and the zoom is undone before anybody looks at it
+    clickClass('primary');
+    assert.equal(state.step, 'acuity');
+    assert.equal(chartLines(), 0, 'the first match does not vouch for the narrower box');
   } finally {
     zoom(1);
     resetToIntro();
