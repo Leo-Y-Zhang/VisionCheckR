@@ -198,6 +198,7 @@ canvas { max-width: 100%; height: auto; image-rendering: auto; }
   line-height: 1;
   white-space: nowrap;
 }
+.size-probe { position: absolute; visibility: hidden; white-space: nowrap; }
 .snellen-line.selected { background: #dbeef3; outline: 2px solid var(--accent); }
 /* A line this screen cannot draw at its true size: shown, but not selectable. */
 .snellen-line.unavailable { opacity: 0.45; cursor: not-allowed; }

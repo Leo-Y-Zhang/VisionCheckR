@@ -58,12 +58,25 @@ const state = {
   calibration: {
     cardWidthPx: 320,           // adjusted by the user
     distanceM: DEFAULT_DESIGN_DISTANCE_M,
+    pageScale: pageScale(),     // as it was when the card was matched
   },
   results: {},                  // filled per module
 };
 
 const appRoot = document.getElementById('app');
 const stepper = document.getElementById('stepper');
+
+// How many screen pixels one CSS pixel covers now. The card was matched at one
+// scale; Ctrl and +, a pinch, or a screen with another scale changes the real
+// size of every letter, and the numbers above would not notice. A larger page is
+// the dangerous direction, and people who see badly are the ones who zoom.
+function pageScale() {
+  return (window.devicePixelRatio || 1) * (window.visualViewport?.scale || 1);
+}
+
+function rescaledSinceCard() {
+  return Math.abs(pageScale() / state.calibration.pageScale - 1) > 0.01;
+}
 
 function ppmm() {
   return pixelsPerMm(state.calibration.cardWidthPx, CREDIT_CARD_WIDTH_MM);
@@ -195,7 +208,7 @@ function screenCalibrate() {
   setReadout();
 
   const slider = el('input', {
-    type: 'range', min: '120', max: '640', step: '1',
+    type: 'range', min: '86', max: '640', step: '1',
     value: String(state.calibration.cardWidthPx),
     'aria-label': 'Adjust on-screen card width to match a real card',
     onInput: (e) => {
@@ -221,7 +234,9 @@ function screenCalibrate() {
       'Hold a standard bank/credit card (85.6 mm wide) flat against the screen and ' +
       'drag the slider until the blue box is exactly the same width as the card. ' +
       'This lets the acuity test size letters correctly. On a phone, turn it ' +
-      'sideways first: a card is wider than the upright screen.' }),
+      'sideways first: a card is wider than the upright screen. If the box cannot ' +
+      'reach the size of the card, change the zoom of the page until it can, and ' +
+      'then leave the zoom alone.' }),
     el('div', { class: 'field' }, [card]),
     el('div', { class: 'field' }, [
       el('label', { text: 'Card width' }), slider, el('div', {}, [readout]),
@@ -237,7 +252,12 @@ function screenCalibrate() {
     el('div', { class: 'row' }, [
       el('button', { class: 'ghost', onClick: () => goto('intro') }, 'Back'),
       el('span', { class: 'spacer' }),
-      el('button', { class: 'primary', onClick: () => goto('color') }, 'Continue to colour test'),
+      el('button', { class: 'primary', onClick: () => {
+        state.calibration.pageScale = pageScale();
+        const next = state.backToAcuity ? 'acuity' : 'color';
+        state.backToAcuity = false;
+        goto(next);
+      } }, state.backToAcuity ? 'Back to the distance test' : 'Continue to colour test'),
     ]),
   ]);
 }
@@ -362,6 +382,27 @@ function optotypeCapHeightPerPx() {
   return Number.isFinite(ratio) && ratio >= 0.5 && ratio <= 1 ? ratio : 1;
 }
 
+// How much larger than asked the browser draws text of this size; 1 is as asked.
+// A minimum font size is a setting that people who see badly use, and it makes
+// the finest lines larger than their badge claims. The probe is compared with
+// canvas text at 100 px, which such a setting leaves alone.
+function drawnToAsked(fontPx) {
+  let ratio = NaN;
+  try {
+    const text = 'HHHHHHHHHH';
+    const ctx = document.createElement('canvas').getContext('2d');
+    ctx.font = `${OPTOTYPE_FONT_WEIGHT} 100px ${OPTOTYPE_FONT_FAMILY}`;
+    const probe = el('span', { class: 'size-probe', text });
+    probe.style.fontFamily = OPTOTYPE_FONT_FAMILY;
+    probe.style.fontWeight = OPTOTYPE_FONT_WEIGHT;
+    probe.style.fontSize = fontPx + 'px';
+    document.body.append(probe);
+    ratio = probe.getBoundingClientRect().width / (ctx.measureText(text).width * fontPx / 100);
+    probe.remove();
+  } catch { /* nothing to measure with: trust the size that was asked for */ }
+  return Number.isFinite(ratio) && ratio > 0 ? ratio : 1;
+}
+
 const SLOAN = 'CDHKNORSVZ';
 function sloanLetters(seed, count) {
   // Deterministic pseudo-random letters per line so re-renders are stable,
@@ -379,7 +420,25 @@ function sloanLetters(seed, count) {
   return out;
 }
 
+let chartWithheld = false;
 function screenAcuity() {
+  chartWithheld = rescaledSinceCard();
+  if (chartWithheld) {
+    state.acuityLineIndex = undefined;
+    return el('section', { class: 'panel' }, [
+      el('h2', { text: '3. Visual acuity (distance)' }),
+      el('p', { class: 'rescaled', text:
+        'The size of this page has changed since you matched the card: it was zoomed, ' +
+        'or moved to another screen. The letters would now have the wrong size, so ' +
+        'there is no chart. Match the card again, or put the zoom back as it was.' }),
+      el('div', { class: 'row' }, [
+        el('button', { class: 'ghost', onClick: () => goto('color') }, 'Back'),
+        el('span', { class: 'spacer' }),
+        el('button', { class: 'primary',
+          onClick: () => { state.backToAcuity = true; goto('calibrate'); } }, 'Match the card again'),
+      ]),
+    ]);
+  }
   const ppm = ppmm();
   const distanceM = state.calibration.distanceM;
 
@@ -408,7 +467,9 @@ function screenAcuity() {
   const capPerPx = optotypeCapHeightPerPx();
   const heightPx = SNELLEN_LINES.map((line) =>
     snellenLetterHeightPx({ marArcmin: line.marArcmin, distanceM, pixelsPerMm: ppm }));
-  const presentable = (i) => heightPx[i] >= MIN_LETTER_PX;
+  const trueSize = heightPx.map((h) => h >= MIN_LETTER_PX &&
+    (h / capPerPx > MAX_FONT_PX || drawnToAsked(h / capPerPx) < 1.05));
+  const presentable = (i) => trueSize[i];
   // A pick can stop being presentable if the distance changed after it was made.
   if (Number.isInteger(state.acuityLineIndex) && !presentable(state.acuityLineIndex)) {
     state.acuityLineIndex = undefined;
@@ -449,6 +510,7 @@ function screenAcuity() {
   });
 
   const finish = () => {
+    if (rescaledSinceCard()) { render(); return; }
     const li = Number.isInteger(state.acuityLineIndex) ? state.acuityLineIndex : -1;
     // The chart above is drawn FOR THE MEASURED DISTANCE: snellenLetterHeightPx
     // is given `distanceM`, so a 20/20 row already subtends exactly 1 arcmin per
@@ -942,6 +1004,7 @@ function screenSaved() {
 
 function restart() {
   state.step = 'intro';
+  state.backToAcuity = false;
   state.results = {};
   state.colorIdx = 0;
   state.colorResponses = [];
@@ -1023,5 +1086,13 @@ function render() {
 
 // Expose a tiny bit for manual/debug use without leaking internals.
 window.VisionCheckR = { state, DISCLAIMER };
+
+// A zoom on the distance test takes the chart away at once, and brings it back
+// when the zoom is undone. A pinch only shows on the visual viewport.
+function onResize() {
+  if (state.step === 'acuity' && rescaledSinceCard() !== chartWithheld) render();
+}
+window.addEventListener?.('resize', onResize);
+window.visualViewport?.addEventListener('resize', onResize);
 
 render();

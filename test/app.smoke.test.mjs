@@ -182,8 +182,11 @@ globalThis.document = {
 // localStorage: a Map-backed stub so the save/compare flow can persist across
 // simulated restarts within the test process.
 const localStore = new Map();
+const windowListeners = {};
 globalThis.window = {
   scrollTo() {},
+  devicePixelRatio: 1,
+  addEventListener: (type, fn) => { windowListeners[type] = fn; },
   innerWidth: 1280,
   print() {},
   localStorage: {
@@ -1039,4 +1042,88 @@ test('both eyes: the result, the text report and the JSON report say that one we
     assert.match(said, /With both eyes open, one weak eye can hide behind a good one/);
     assert.match(said, /again with one eye covered, then with the other\. If the results differ, see an optician/);
   }
+});
+
+// Ctrl and + on a computer: every CSS pixel now covers more of the screen.
+function zoom(devicePixelRatio, { tellThePage = true } = {}) {
+  globalThis.window.devicePixelRatio = devicePixelRatio;
+  if (tellThePage) windowListeners.resize?.();
+}
+
+test('acuity: a zoom after the card was matched takes the chart away, because every letter would be too large', () => {
+  const state = globalThis.window.VisionCheckR.state;
+  try {
+    openAcuityAt(3)[7].row.dispatch('click');
+    assert.equal(state.acuityLineIndex, 7);
+    zoom(2);
+    assert.equal(findAllByClass('snellen-line').length, 0, 'no chart at the wrong size');
+    assert.equal(state.acuityLineIndex, undefined, 'and no pick from it');
+    zoom(1);
+    assert.equal(findAllByClass('snellen-line').length, SNELLEN_LINES.length, 'the zoom undone brings it back');
+
+    // Matched again at the new zoom, the test goes on where it was, without the colour plates.
+    zoom(2);
+    clickClass('primary');
+    assert.equal(state.step, 'calibrate');
+    clickClass('primary');
+    assert.equal(state.step, 'acuity');
+    assert.equal(findAllByClass('snellen-line').length, SNELLEN_LINES.length);
+    zoom(1);
+    assert.equal(findAllByClass('snellen-line').length, 0, 'the new match counts, not the first one');
+  } finally {
+    zoom(state.calibration.pageScale); // a chart again, so that the way out is open
+    resetToIntro();
+    zoom(1);
+  }
+});
+
+test('acuity: a zoom that the browser did not announce still cannot give a result', () => {
+  const state = globalThis.window.VisionCheckR.state;
+  openAcuityAt(3)[7].row.dispatch('click');
+  const before = state.results.acuity;
+  try {
+    zoom(1.5, { tellThePage: false });
+    clickClass('primary'); // Finish acuity test
+    assert.equal(state.step, 'acuity');
+    assert.equal(state.results.acuity, before);
+    assert.equal(findAllByClass('snellen-line').length, 0);
+  } finally {
+    zoom(1);
+  }
+});
+
+test('acuity: a line that the browser draws larger than asked, by a minimum font size, cannot be chosen', () => {
+  const make = globalThis.document.createElement;
+  const ADVANCE = 0.6, MINIMUM_PX = 24;
+  globalThis.document.createElement = (tag) => {
+    const node = make(tag);
+    node.getBoundingClientRect = () => ({
+      width: 10 * ADVANCE * Math.max(MINIMUM_PX, parseFloat(node.style.fontSize)),
+    });
+    if (tag === 'canvas') {
+      const { getContext } = node;
+      node.getContext = () => new Proxy(getContext(), { get: (ctx, key) => (key === 'measureText'
+        ? (text) => ({ width: text.length * ADVANCE * 100, actualBoundingBoxAscent: 100 * stubCapHeightPerPx })
+        : ctx[key]) });
+    }
+    return node;
+  };
+  try {
+    const lines = openAcuityAt(1);
+    assert.ok(lines.some((l) => l.fontPx * 1.05 < MINIMUM_PX) && lines.some((l) => l.selectable));
+    for (const line of lines) {
+      // Up to 5% is let through; the next line up is 20% larger or more.
+      if (line.fontPx * 1.05 < MINIMUM_PX) assert.equal(line.selectable, false, `${line.snellen} is drawn too large`);
+    }
+  } finally {
+    globalThis.document.createElement = make;
+  }
+});
+
+test('calibration: the box gets as small as a card on a large television, so letters are not drawn too large there', () => {
+  resetToIntro();
+  clickClass('primary'); // intro -> calibrate
+  const smallest = Number(findByAriaLabel('Adjust on-screen card width to match a real card').getAttribute('min'));
+  const television75Inch = 1920 / 1660; // CSS pixels per mm across a screen 1.66 m wide
+  assert.ok(pixelsPerMm(smallest) <= television75Inch, `${pixelsPerMm(smallest)} pixels per mm is the least`);
 });

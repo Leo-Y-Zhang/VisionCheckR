@@ -23,6 +23,14 @@ uses [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- **Distance test, zoom:** the card was matched at one zoom and the chart believed it for
+  ever. At 200% every letter was twice as tall as its line says, so 20/40 eyes could read
+  "20/20". A zoom, a pinch or a screen with another scale now takes the chart away until the card is
+  matched again or the zoom is undone.
+- **Distance test, minimum font size:** with a minimum font size of 24 in the browser the 20/10
+  letters came out 1.7 times too large at 3 m. The page now measures what is really drawn and does not
+  offer a line that is more than 5% too large.
+- **Calibration:** the box can get as small as a card on a 75-inch television.
 - **Colour plates:** figure and ground shared the luminance of a typical viewer,
   not of the viewer each plate probes. To a protan viewer, who has no L cones,
   the digit was 19% darker than its ground, and to a deutan viewer 11% brighter,
